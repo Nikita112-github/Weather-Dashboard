@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atmos — Weather Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #060d1f;
+  --bg2: #0d1a33;
+  --card: #0f2040;
+  --card-h: #162a50;
+  --border: rgba(99,179,237,0.12);
+  --border-b: rgba(99,179,237,0.28);
+  --blue: #63b3ed;
+  --cyan: #4fd1c5;
+  --purple: #b794f4;
+  --amber: #f6ad55;
+  --rose: #fc8181;
+  --green: #68d391;
+  --txt: #e8f4fd;
+  --txt2: #8baec8;
+  --txt3: #4a6f8a;
+  --r: 14px;
+  --rs: 10px;
+  --mono: 'DM Mono', monospace;
+  --disp: 'Syne', sans-serif;
+  --body: 'DM Sans', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:var(--body);font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 40% at 20% -10%,rgba(99,179,237,.07),transparent 60%),radial-gradient(ellipse 60% 30% at 80% 110%,rgba(79,209,197,.05),transparent 60%);pointer-events:none;z-index:0;}
+#root{position:relative;z-index:1;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border-b);border-radius:4px;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:58px;background:rgba(6,13,31,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:8px;}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--blue),var(--cyan));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.logo-text{font-family:var(--disp);font-weight:800;font-size:20px;letter-spacing:-.02em;}
+.tabs{display:flex;gap:3px;background:var(--bg2);border-radius:10px;padding:3px;}
+.tab{padding:5px 14px;border-radius:8px;border:none;cursor:pointer;font-family:var(--disp);font-weight:600;font-size:12px;transition:.18s;background:transparent;color:var(--txt2);}
+.tab.active{background:var(--blue);color:var(--bg);}
+.loc{font-family:var(--mono);font-size:11px;color:var(--txt3);}
+main{max-width:1180px;margin:0 auto;padding:22px 16px;}
+.page{display:none;}.page.active{display:block;}
+.page-header{margin-bottom:24px;}
+.page-title{font-family:var(--disp);font-weight:800;font-size:26px;letter-spacing:-.02em;background:linear-gradient(90deg,var(--txt),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.page-sub{color:var(--txt3);font-family:var(--mono);font-size:11px;}
+.section{margin-bottom:26px;}
+.section-title{font-family:var(--disp);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.section-title::before{content:'';display:block;width:20px;height:1px;background:var(--border-b);}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden;transition:.18s;}
+.stat-card:hover{border-color:var(--border-b);}
+.stat-bar{position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-label{font-family:var(--disp);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);display:flex;align-items:center;gap:6px;}
+.stat-value{font-family:var(--disp);font-weight:700;font-size:22px;line-height:1;color:var(--txt);}
+.stat-unit{font-family:var(--mono);font-size:11px;color:var(--txt3);margin-left:3px;}
+.stat-sub{font-size:11px;color:var(--txt3);}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;}
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.chart-title{font-family:var(--disp);font-weight:600;font-size:12px;color:var(--txt);}
+.chart-hint{font-size:10px;color:var(--txt3);font-family:var(--mono);}
+.chart-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.chart-inner{min-width:520px;position:relative;}
+.aqi-badge{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin-bottom:10px;}
+.aqi-ring{width:50px;height:50px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:18px;}
+.aqi-info{}
+.aqi-label{font-family:var(--disp);font-weight:700;font-size:15px;}
+.aqi-sub{font-size:11px;color:var(--txt3);}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.toggle-group{display:flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px;}
+.toggle-btn{padding:5px 14px;border-radius:8px;border:none;cursor:pointer;font-family:var(--disp);font-weight:600;font-size:12px;transition:.18s;background:transparent;color:var(--txt2);}
+.toggle-btn.active{background:var(--blue);color:var(--bg);}
+input[type=date]{background:var(--card);border:1px solid var(--border-b);border-radius:var(--rs);color:var(--txt);padding:7px 12px;font-family:var(--mono);font-size:12px;cursor:pointer;outline:none;}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.6);}
+.hist-controls{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:24px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;}
+.date-field{display:flex;flex-direction:column;gap:6px;}
+.date-label{font-family:var(--disp);font-weight:600;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;border-radius:var(--rs);padding:9px 22px;cursor:pointer;font-family:var(--disp);font-weight:700;font-size:13px;color:var(--bg);transition:.18s;box-shadow:0 4px 14px rgba(99,179,237,.25);}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px);}
+.err{color:var(--rose);font-family:var(--mono);font-size:12px;align-self:center;}
+.info-text{color:var(--txt3);font-family:var(--mono);font-size:11px;align-self:center;}
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50vh;gap:16px;}
+.spin{width:42px;height:42px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{color:var(--txt3);font-family:var(--mono);font-size:12px;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--txt3);font-family:var(--mono);}
+.empty-icon{font-size:42px;margin-bottom:12px;}
+.note{font-size:11px;color:var(--txt3);font-family:var(--mono);margin-top:8px;}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr);}.stat-value{font-size:20px;}.page-title{font-size:20px;}.ctrl-row{flex-direction:column;align-items:flex-start;}.hist-controls{flex-direction:column;}.chart-inner{min-width:360px;}}
+</style>
+</head>
+<body>
+<div id="root">
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🌐</div>
+    <span class="logo-text">Atmos</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-page="current">⛅ Today</button>
+    <button class="tab" data-page="historical">📊 Historical</button>
+  </div>
+  <div class="loc" id="loc-display">📍 Detecting...</div>
+</nav>
+
+<main>
+  <!-- Current Page -->
+  <div class="page active" id="page-current">
+    <div class="loader" id="current-loader">
+      <div class="spin"></div>
+      <div class="loader-text">Fetching weather data...</div>
+    </div>
+    <div id="current-content" style="display:none">
+      <div class="ctrl-row">
+        <div class="page-header">
+          <div class="page-title" id="current-date-title">Today</div>
+          <div class="page-sub" id="current-loc-sub"></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-unit="C">°C</button>
+            <button class="toggle-btn" data-unit="F">°F</button>
+          </div>
+          <input type="date" id="date-picker" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Current Conditions</div>
+        <div class="grid" id="stats-grid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Sun Cycle</div>
+        <div class="grid2" id="sun-grid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Air Quality</div>
+        <div class="aqi-badge" id="aqi-badge"></div>
+        <div class="grid" id="aq-grid"></div>
+        <div class="note">* CO₂ not available from Open-Meteo (requires sensor network data)</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Hourly Forecast</div>
+        <div id="hourly-charts"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Page -->
+  <div class="page" id="page-historical">
+    <div class="page-header">
+      <div class="page-title" style="background:linear-gradient(90deg,var(--txt),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Historical Analysis</div>
+      <div class="page-sub" id="hist-loc-sub"></div>
+    </div>
+    <div class="hist-controls">
+      <div class="date-field">
+        <div class="date-label">Start Date</div>
+        <input type="date" id="hist-start" />
+      </div>
+      <div class="date-field">
+        <div class="date-label">End Date</div>
+        <input type="date" id="hist-end" />
+      </div>
+      <button class="btn-primary" id="hist-btn">Analyze →</button>
+      <div class="err" id="hist-err"></div>
+      <div class="info-text" id="hist-info"></div>
+    </div>
+    <div class="loader" id="hist-loader" style="display:none">
+      <div class="spin"></div>
+      <div class="loader-text">Fetching historical data...</div>
+    </div>
+    <div id="hist-content">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div>Select a date range and click Analyze</div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+const BASE = 'https://api.open-meteo.com/v1';
+const AQ = 'https://air-quality-api.open-meteo.com/v1';
+const ARCHIVE = 'https://archive-api.open-meteo.com/v1';
+
+let GEO = { lat: 21.1458, lon: 79.0882, city: 'Nagpur' };
+let TEMP_UNIT = 'C';
+let CURRENT_DATA = null;
+let hourlyCharts = {};
+let histCharts = {};
+
+// ─── Utilities ─────────────────────────────────────────────────────────────
+const toF = c => (c * 9/5) + 32;
+const fmt = (v, d=1) => v == null ? '--' : (+v).toFixed(d);
+const fmtHour = iso => { const d = new Date(iso); return d.getHours().toString().padStart(2,'0') + ':00'; };
+const fmtSun = iso => {
+  if (!iso) return '--:--';
+  try { return new Date(iso).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}); }
+  catch { return iso.split('T')[1]?.slice(0,5) || '--:--'; }
+};
+const getAQI = v => {
+  if (v == null) return { label:'N/A', color:'#8baec8' };
+  if (v <= 20) return { label:'Good', color:'#68d391' };
+  if (v <= 40) return { label:'Fair', color:'#f6e05e' };
+  if (v <= 60) return { label:'Moderate', color:'#f6ad55' };
+  if (v <= 80) return { label:'Poor', color:'#fc8181' };
+  if (v <= 100) return { label:'Very Poor', color:'#b794f4' };
+  return { label:'Hazardous', color:'#e53e3e' };
+};
+const firstNonNull = arr => (arr || []).find(v => v != null);
+const today = () => new Date().toISOString().split('T')[0];
+const chartColors = ['#63b3ed','#4fd1c5','#b794f4','#f6ad55'];
+
+// ─── Chart.js Defaults ─────────────────────────────────────────────────────
+Chart.defaults.color = '#4a6f8a';
+Chart.defaults.borderColor = 'rgba(99,179,237,0.08)';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+function makeChart(canvasId, labels, datasets, type='line', unit='') {
+  const ctx = document.getElementById(canvasId)?.getContext('2d');
+  if (!ctx) return null;
+  if (hourlyCharts[canvasId]) { hourlyCharts[canvasId].destroy(); }
+  const ch = new Chart(ctx, {
+    type,
+    data: { labels, datasets: datasets.map((ds,i) => ({
+      label: ds.label,
+      data: ds.data,
+      borderColor: chartColors[i],
+      backgroundColor: type === 'bar' ? chartColors[i]+'99' : chartColors[i]+'28',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      fill: type !== 'bar',
+      tension: 0.35,
+      ...ds.extra
+    }))},
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display: datasets.length > 1, labels:{ color:'#8baec8', boxWidth:10, font:{size:11} }},
+        tooltip: {
+          backgroundColor:'#0f2040',
+          borderColor:'rgba(99,179,237,0.3)',
+          borderWidth:1,
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)} ${unit}` }
+        },
+        zoom: undefined
+      },
+      scales: {
+        x: { grid:{ color:'rgba(99,179,237,0.06)' }, ticks:{ color:'#4a6f8a', maxRotation:0, autoSkip:true, maxTicksLimit:12 }},
+        y: { grid:{ color:'rgba(99,179,237,0.06)' }, ticks:{ color:'#4a6f8a' }, title:{ display:!!unit, text:unit, color:'#4a6f8a', font:{size:10} }}
+      }
+    }
+  });
+  hourlyCharts[canvasId] = ch;
+  return ch;
+}
+
+function chartHtml(id, title, height=200) {
+  return `<div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">${title}</div>
+      <div class="chart-hint">scroll to pan</div>
+    </div>
+    <div class="chart-wrap"><div class="chart-inner" style="height:${height}px"><canvas id="${id}"></canvas></div></div>
+  </div>`;
+}
+
+function statCardHtml(icon, label, value, unit, color, sub='') {
+  return `<div class="stat-card">
+    <div class="stat-bar" style="background:${color}"></div>
+    <div class="stat-label">${icon} ${label}</div>
+    <div class="stat-value">${value ?? '--'}${unit ? `<span class="stat-unit">${unit}</span>` : ''}</div>
+    ${sub ? `<div class="stat-sub">${sub}</div>` : ''}
+  </div>`;
+}
+
+// ─── Geolocation ───────────────────────────────────────────────────────────
+async function initGeo() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) { resolve(); return; }
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        GEO.lat = pos.coords.latitude;
+        GEO.lon = pos.coords.longitude;
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${GEO.lat}&lon=${GEO.lon}&format=json`);
+          const d = await r.json();
+          GEO.city = d.address?.city || d.address?.town || d.address?.village || GEO.city;
+        } catch {}
+        resolve();
+      },
+      () => resolve(),
+      { timeout:5000, maximumAge:300000 }
+    );
+  });
+}
+
+// ─── API Calls ─────────────────────────────────────────────────────────────
+async function fetchDay(dateStr) {
+  const [wRes, aRes] = await Promise.all([
+    fetch(`${BASE}/forecast?latitude=${GEO.lat}&longitude=${GEO.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,uv_index&hourly=temperature_2m,relative_humidity_2m,precipitation,visibility,wind_speed_10m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max,precipitation_probability_max&timezone=auto&start_date=${dateStr}&end_date=${dateStr}`),
+    fetch(`${AQ}/air-quality?latitude=${GEO.lat}&longitude=${GEO.lon}&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,european_aqi&timezone=auto&start_date=${dateStr}&end_date=${dateStr}`)
+  ]);
+  return { weather: await wRes.json(), air: await aRes.json() };
+}
+
+async function fetchHist(start, end) {
+  const [wRes, aRes] = await Promise.all([
+    fetch(`${ARCHIVE}/archive?latitude=${GEO.lat}&longitude=${GEO.lon}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,sunrise,sunset,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&timezone=auto&start_date=${start}&end_date=${end}`),
+    fetch(`${AQ}/air-quality?latitude=${GEO.lat}&longitude=${GEO.lon}&daily=pm10_mean,pm2_5_mean&timezone=auto&start_date=${start}&end_date=${end}`)
+  ]);
+  return { weather: await wRes.json(), air: await aRes.json() };
+}
+
+// ─── Render Current ─────────────────────────────────────────────────────────
+function renderCurrent(data, dateStr) {
+  const { weather: w, air: a } = data;
+  const d = w.daily || {};
+  const h = w.hourly || {};
+  const cur = w.current || {};
+  const ah = a.hourly || {};
+
+  const cvt = v => TEMP_UNIT === 'F' ? fmt(toF(v)) : fmt(v);
+  const tU = `°${TEMP_UNIT}`;
+  const dateObj = new Date(dateStr + 'T12:00:00');
+  document.getElementById('current-date-title').textContent =
+    dateObj.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+  document.getElementById('current-loc-sub').textContent = `📍 ${GEO.city}`;
+
+  // Stats
+  const sg = document.getElementById('stats-grid');
+  sg.innerHTML = [
+    statCardHtml('🌡️','Temperature', cvt(cur.temperature_2m), tU, '#fc8181'),
+    statCardHtml('📈','Max Temp', cvt(d.temperature_2m_max?.[0]), tU, '#f6ad55'),
+    statCardHtml('📉','Min Temp', cvt(d.temperature_2m_min?.[0]), tU, '#63b3ed'),
+    statCardHtml('💧','Humidity', fmt(cur.relative_humidity_2m, 0), '%', '#4fd1c5'),
+    statCardHtml('🌧️','Precipitation', fmt(d.precipitation_sum?.[0]), 'mm', '#63b3ed'),
+    statCardHtml('☀️','UV Index', fmt(d.uv_index_max?.[0]), '', '#f6ad55'),
+    statCardHtml('🌬️','Wind Speed', fmt(d.wind_speed_10m_max?.[0]), 'km/h', '#68d391'),
+    statCardHtml('🌂','Precip. Prob.', fmt(d.precipitation_probability_max?.[0],0), '%', '#b794f4'),
+  ].join('');
+
+  // Sun
+  document.getElementById('sun-grid').innerHTML = [
+    statCardHtml('🌅','Sunrise', fmtSun(d.sunrise?.[0]), '', '#f6ad55'),
+    statCardHtml('🌇','Sunset', fmtSun(d.sunset?.[0]), '', '#fc8181'),
+  ].join('');
+
+  // AQI
+  const aqiVal = firstNonNull(ah.european_aqi);
+  const aqi = getAQI(aqiVal);
+  document.getElementById('aqi-badge').innerHTML = `
+    <div class="aqi-ring" style="border-color:${aqi.color};color:${aqi.color};background:${aqi.color}18">${aqiVal ?? '--'}</div>
+    <div class="aqi-info">
+      <div class="aqi-label" style="color:${aqi.color}">${aqi.label}</div>
+      <div class="aqi-sub">European AQI (0–100+)</div>
+    </div>`;
+  document.getElementById('aq-grid').innerHTML = [
+    statCardHtml('🔵','PM10', fmt(firstNonNull(ah.pm10)), 'μg/m³', '#63b3ed'),
+    statCardHtml('🟣','PM2.5', fmt(firstNonNull(ah.pm2_5)), 'μg/m³', '#b794f4'),
+    statCardHtml('⚪','CO', fmt(firstNonNull(ah.carbon_monoxide),0), 'μg/m³', '#8baec8'),
+    statCardHtml('🟡','NO₂', fmt(firstNonNull(ah.nitrogen_dioxide)), 'μg/m³', '#f6ad55'),
+    statCardHtml('🟠','SO₂', fmt(firstNonNull(ah.sulphur_dioxide)), 'μg/m³', '#fc8181'),
+  ].join('');
+
+  // Hourly charts
+  const times = (h.time || []).map(fmtHour);
+  const hc = document.getElementById('hourly-charts');
+  const tempLabel = `Temperature (°${TEMP_UNIT})`;
+  hc.innerHTML = [
+    chartHtml('ch-temp', tempLabel),
+    chartHtml('ch-hum', 'Relative Humidity'),
+    chartHtml('ch-precip', 'Precipitation'),
+    chartHtml('ch-vis', 'Visibility'),
+    chartHtml('ch-wind', 'Wind Speed (10m)'),
+    chartHtml('ch-pm', 'PM10 & PM2.5'),
+  ].join('');
+
+  setTimeout(() => {
+    const temps = (h.temperature_2m || []).map(v => TEMP_UNIT === 'F' ? toF(v) : v);
+    makeChart('ch-temp', times, [{ label:`Temp ${tU}`, data:temps }], 'line', tU);
+    makeChart('ch-hum', times, [{ label:'Humidity', data:h.relative_humidity_2m||[] }], 'line', '%');
+    makeChart('ch-precip', times, [{ label:'Precipitation', data:h.precipitation||[] }], 'bar', 'mm');
+    makeChart('ch-vis', times, [{ label:'Visibility', data:(h.visibility||[]).map(v=>v!=null?+(v/1000).toFixed(2):null) }], 'line', 'km');
+    makeChart('ch-wind', times, [{ label:'Wind', data:h.wind_speed_10m||[] }], 'line', 'km/h');
+    makeChart('ch-pm', times, [
+      { label:'PM10', data:ah.pm10||[] },
+      { label:'PM2.5', data:ah.pm2_5||[] }
+    ], 'line', 'μg/m³');
+  }, 0);
+}
+
+// ─── Load Current ───────────────────────────────────────────────────────────
+async function loadCurrent(dateStr) {
+  document.getElementById('current-loader').style.display = 'flex';
+  document.getElementById('current-content').style.display = 'none';
+  try {
+    const data = await fetchDay(dateStr);
+    CURRENT_DATA = data;
+    renderCurrent(data, dateStr);
+    document.getElementById('current-content').style.display = 'block';
+  } catch(e) {
+    console.error(e);
+  }
+  document.getElementById('current-loader').style.display = 'none';
+}
+
+// ─── Render Historical ──────────────────────────────────────────────────────
+function renderHist(data, start, end) {
+  const { weather: w, air: a } = data;
+  const d = w.daily || {};
+  const ad = a.daily || {};
+  const dates = (d.time || []).map(t => t.slice(5));
+
+  const hc = document.getElementById('hist-content');
+  hc.innerHTML = [
+    `<div class="section"><div class="section-title">Temperature Trends (°C)</div>${chartHtml('hc-temp','Daily Temp — Mean, Max & Min',240)}</div>`,
+    `<div class="section"><div class="section-title">Sun Cycle</div>${chartHtml('hc-sun','Sunrise & Sunset (IST decimal hours)',200)}</div>`,
+    `<div class="section"><div class="section-title">Precipitation</div>${chartHtml('hc-precip','Daily Precipitation Total',200)}</div>`,
+    `<div class="section"><div class="section-title">Wind</div>${chartHtml('hc-wind','Max Wind Speed',200)}</div>`,
+    `<div class="section"><div class="section-title">Air Quality</div>${chartHtml('hc-pm','PM10 & PM2.5 Daily Mean',200)}</div>`,
+    `<div class="info-text" style="margin-top:8px">${dates.length} days · ${start} → ${end}</div>`
+  ].join('');
+
+  const sunriseH = (d.sunrise||[]).map(s => {
+    if (!s) return null;
+    try { const t = new Date(s); return +(t.getHours() + t.getMinutes()/60).toFixed(2); } catch { return null; }
+  });
+  const sunsetH = (d.sunset||[]).map(s => {
+    if (!s) return null;
+    try { const t = new Date(s); return +(t.getHours() + t.getMinutes()/60).toFixed(2); } catch { return null; }
+  });
+
+  setTimeout(() => {
+    Object.values(histCharts).forEach(c => c?.destroy());
+    histCharts = {};
+    const mk = (id, lbs, ds, type='line', unit='') => { histCharts[id] = makeChart(id, lbs, ds, type, unit); };
+    mk('hc-temp', dates, [
+      { label:'Max', data: d.temperature_2m_max||[] },
+      { label:'Mean', data: d.temperature_2m_mean||[] },
+      { label:'Min', data: d.temperature_2m_min||[] },
+    ], 'line', '°C');
+    mk('hc-sun', dates, [
+      { label:'Sunrise', data: sunriseH },
+      { label:'Sunset', data: sunsetH },
+    ], 'line', 'h');
+    mk('hc-precip', dates, [{ label:'Precipitation', data: d.precipitation_sum||[] }], 'bar', 'mm');
+    mk('hc-wind', dates, [{ label:'Max Wind', data: d.wind_speed_10m_max||[] }], 'line', 'km/h');
+    mk('hc-pm', dates, [
+      { label:'PM10', data: ad.pm10_mean||[] },
+      { label:'PM2.5', data: ad.pm2_5_mean||[] },
+    ], 'line', 'μg/m³');
+  }, 0);
+}
+
+// ─── Event Listeners ─────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.unit === TEMP_UNIT) return;
+    TEMP_UNIT = btn.dataset.unit;
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === TEMP_UNIT));
+    const dp = document.getElementById('date-picker');
+    if (CURRENT_DATA) renderCurrent(CURRENT_DATA, dp.value || today());
+  });
+});
+
+document.getElementById('date-picker').addEventListener('change', e => {
+  if (e.target.value) loadCurrent(e.target.value);
+});
+
+document.getElementById('hist-btn').addEventListener('click', async () => {
+  const s = document.getElementById('hist-start').value;
+  const e = document.getElementById('hist-end').value;
+  const err = document.getElementById('hist-err');
+  const info = document.getElementById('hist-info');
+  err.textContent = '';
+  info.textContent = '';
+  if (!s || !e) { err.textContent = 'Select both dates.'; return; }
+  const diff = (new Date(e) - new Date(s)) / 86400000;
+  if (diff < 0) { err.textContent = 'End must be after start.'; return; }
+  if (diff > 730) { err.textContent = 'Max range is 2 years (730 days).'; return; }
+  document.getElementById('hist-loader').style.display = 'flex';
+  document.getElementById('hist-content').innerHTML = '';
+  try {
+    const data = await fetchHist(s, e);
+    renderHist(data, s, e);
+    info.textContent = `${Math.round(diff)} days loaded`;
+  } catch(ex) {
+    err.textContent = 'Failed to fetch data. Try again.';
+    console.error(ex);
+  }
+  document.getElementById('hist-loader').style.display = 'none';
+});
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+(async () => {
+  await initGeo();
+  document.getElementById('loc-display').textContent = `📍 ${GEO.city}`;
+  document.getElementById('hist-loc-sub').textContent = `Long-term weather trends · Max 2-year range · 📍 ${GEO.city}`;
+
+  const dp = document.getElementById('date-picker');
+  dp.value = today();
+  dp.max = today();
+
+  const twoYearsAgo = new Date(); twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+  document.getElementById('hist-start').value = twoYearsAgo.toISOString().split('T')[0];
+  document.getElementById('hist-start').max = today();
+  document.getElementById('hist-end').value = today();
+  document.getElementById('hist-end').max = today();
+
+  await loadCurrent(today());
+})();
+</script>
+</body>
+</html>
